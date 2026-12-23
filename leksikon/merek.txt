@@ -1,0 +1,2 @@
+# Akar nama merek dari benih publik (diisi dari temuan terverifikasi, bukan dikarang).
+# Satu akar per baris, huruf kecil, contoh bentuk: <akar>  -> cocok di nama domain.

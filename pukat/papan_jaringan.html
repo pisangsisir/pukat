@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUKAT · Peta Jaringan</title>
+<style>
+/* Peta Jaringan: papan investigasi. Baca-saja, lokal. Semua teks dari situs di-escape (sumbernya tidak dipercaya). */
+:root{
+  --bg:#0a0a0b;--sf:#111113;--sf2:#18181b;--bd:#27272a;--bd2:#3f3f46;
+  --t1:#fafafa;--t2:#c3c2b7;--mu:#8b8a85;--board:#0e0e10;--dot:#1f1f23;
+  --brand:#f4474c;--l1:#3987e5;--l3:#199e70;--l4:#c98500;--l7:#9085e9;--l8:#e66767;
+  --q1:#3987e5;--q2:#1c5cab;--q3:#46464c;--q4:#2a2a2e;--good:#0ca30c;--warn:#fab219;--crit:#d03b3b;
+  --kartu:#1c1c20;--shadow:0 4px 14px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.4);
+}
+[data-theme="light"]{
+  --bg:#f9f9f7;--sf:#fcfcfb;--sf2:#f3f3f0;--bd:#e1e0d9;--bd2:#c3c2b7;
+  --t1:#0b0b0b;--t2:#52514e;--mu:#898781;--board:#f4f3ef;--dot:#dddcd5;
+  --l1:#2a78d6;--l3:#1baf7a;--l4:#eda100;--l7:#6250d6;--l8:#e34948;
+  --q1:#2a78d6;--q2:#86b6ef;--q3:#c3c2b7;--q4:#e8e7e2;--kartu:#ffffff;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{font-size:18px;letter-spacing:.08em}
+.logo span{color:var(--mu);font-size:13px;display:block;line-height:1.2}
+.nav{display:flex;gap:4px;margin-left:12px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:3px}
+.nav a{color:var(--t2);text-decoration:none;padding:5px 12px;border-radius:9px;font-size:13px}
+.nav a:hover{color:var(--t1)}
+.nav a[aria-current]{background:var(--sf2);color:var(--t1);box-shadow:inset 0 0 0 1px var(--bd)}
+.sela{flex:1}
+.pil{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--t2)}
+.tombol{border:1px solid var(--bd);background:var(--sf);border-radius:12px;padding:7px 12px;cursor:pointer;font-size:13px}
+.tombol:hover{background:var(--sf2)}
+:focus-visible{outline:2px solid var(--l1);outline-offset:2px}
+
+main{flex:1;display:grid;grid-template-columns:300px 1fr 340px;min-height:0}
+@media (max-width:1100px){main{grid-template-columns:1fr;grid-auto-rows:auto}.kasus,.berkas{max-height:340px}}
+aside{border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.berkas{border-right:0;border-left:1px solid var(--bd)}
+.kepala{padding:14px 16px 10px}
+.kepala h2{font-size:14px;margin:0}
+.kepala p{color:var(--mu);font-size:12px;margin:2px 0 0}
+.cari{width:100%;border:1px solid var(--bd);background:var(--sf);color:var(--t1);border-radius:10px;padding:8px 11px;font:inherit;font-size:13px;margin-top:10px}
+.daftar{overflow:auto;padding:0 10px 14px;flex:1}
+.kas{display:block;width:100%;text-align:left;border:1px solid var(--bd);background:var(--sf);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.kas:hover{border-color:var(--bd2)}
+.kas[aria-current="true"]{border-color:color-mix(in srgb,var(--brand) 60%,var(--bd));box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 35%,transparent)}
+.kas .judul{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kas .meta{display:flex;gap:10px;color:var(--mu);font-size:11.5px;margin-top:6px;align-items:center}
+.kas .meta b{color:var(--t1);font-weight:600}
+.rel{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:8px;gap:1px;background:var(--bd)}
+.lencana{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--bd);border-radius:999px;padding:1px 8px;color:var(--t2);white-space:nowrap}
+
+/* Papan */
+.papan{position:relative;min-height:520px;background:var(--board);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;overflow:hidden}
+.papan svg{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.papan svg.geser{cursor:grabbing}
+.alat{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.alat>*{pointer-events:auto}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bd);background:color-mix(in srgb,var(--sf) 88%,transparent);backdrop-filter:blur(6px);border-radius:999px;padding:5px 11px 5px 9px;cursor:pointer;font-size:12.5px}
+.chip i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.chip[aria-pressed="false"]{color:var(--mu)}
+.chip[aria-pressed="false"] i{opacity:.25}
+.cerita{position:absolute;left:12px;bottom:12px;max-width:560px;background:color-mix(in srgb,var(--sf) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);font-size:13px}
+.cerita b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:2px}
+.legenda{position:absolute;right:12px;bottom:12px;background:color-mix(in srgb,var(--sf) 90%,transparent);backdrop-filter:blur(6px);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--t2);display:grid;gap:4px}
+.legenda span{display:flex;align-items:center;gap:8px}
+.legenda i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* Elemen graf */
+.tepi{fill:none;stroke-width:1.3;opacity:.6;transition:opacity .15s}
+.simpul{cursor:pointer}
+.simpul text{font-size:10.5px;fill:var(--t2);pointer-events:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.kartu rect.badan{fill:var(--kartu);stroke:var(--bd2)}
+.kartu text.tag{font-family:inherit;font-size:9px;letter-spacing:.1em;font-weight:700}
+.kartu text.nama{fill:var(--t1);font-size:11px}
+.redup .tepi{opacity:.06}
+.redup .simpul{opacity:.18}
+.redup .simpul.terang,.redup .tepi.terang{opacity:1}
+.simpul.pilih circle.inti,.simpul.pilih rect.badan{stroke:var(--brand);stroke-width:2.5}
+.denyut{animation:denyut 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes denyut{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(2.2)}}
+@media (prefers-reduced-motion:reduce){.denyut{animation:none;opacity:0}}
+
+/* Berkas */
+.isi{padding:0 16px 16px;overflow:auto;flex:1}
+.isi h3{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all;margin:6px 0 8px;line-height:1.4}
+.baris{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:12.5px;margin:10px 0}
+.baris dt{color:var(--mu)}
+.baris dd{margin:0;word-break:break-word}
+.alasan{color:var(--t2);font-size:12.5px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.kerabat{list-style:none;padding:0;margin:6px 0 0}
+.kerabat li button{all:unset;cursor:pointer;display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;width:100%;padding:6px 6px;border-radius:8px;font-size:12px}
+.kerabat li button:hover{background:var(--sf2)}
+.kerabat .dom{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.kerabat i{width:8px;height:8px;border-radius:50%}
+.sub{color:var(--mu);font-size:12px;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.kosong{color:var(--mu);font-size:13px;padding:30px 16px;text-align:center}
+.skor{display:inline-flex;align-items:center;gap:8px}
+.skor span.bar{width:80px;height:6px;border-radius:3px;background:var(--bd);overflow:hidden;display:inline-block}
+.skor span.bar b{display:block;height:100%;background:var(--q1)}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow);max-width:340px;opacity:0;transition:opacity .08s}
+#tip .dom{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--t1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M8 10h18M8 17h18M8 24h18M12 7v20M17 7v20M22 7v20" stroke="#fff" stroke-width="1.6" opacity=".9"/></svg>
+    <div><b>PUKAT</b><span>Ruang Kendali · Papan Kita</span></div>
+  </div>
+  <nav class="nav"><a href="/">Ikhtisar</a><a href="/jaringan" aria-current="page">Peta Jaringan</a></nav>
+  <div class="sela"></div>
+  <span class="pil num" id="ringkas">Memuat jaringan…</span>
+  <button class="tombol" id="muatUlang">Muat ulang</button>
+  <button class="tombol" id="tema" aria-label="Ganti tema terang/gelap">Tema</button>
+</header>
+<main>
+  <aside class="kasus">
+    <div class="kepala"><h2>Berkas kasus</h2><p>Satu kasus = satu jaringan yang saling terhubung. Urut: paling banyak siap kirim.</p>
+      <input class="cari" id="cari" type="search" placeholder="Cari domain, akun, atau repo…" aria-label="Cari di seluruh jaringan"></div>
+    <div class="daftar" id="daftar"></div>
+  </aside>
+  <section class="papan" id="papan" aria-label="Papan investigasi">
+    <svg id="svg" role="img" aria-label="Graf jaringan kasus terpilih"><g id="dunia"><g id="gTepi"></g><g id="gSimpul"></g></g></svg>
+    <div class="alat" id="alat"></div>
+    <div class="cerita" id="cerita" hidden></div>
+    <div class="legenda" id="legenda"></div>
+  </section>
+  <aside class="berkas">
+    <div class="kepala"><h2>Berkas simpul</h2><p>Klik simpul di papan. Seret untuk menata, gulir untuk zum.</p></div>
+    <div class="isi" id="berkas"><p class="kosong">Belum ada simpul dipilih.</p></div>
+  </aside>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n ?? 0).toLocaleString("id-ID");
+const NS = "http://www.w3.org/2000/svg";
+const RELASI = {cermin:["Cermin / ladang tautan","var(--l8)"], subdomain:["Subdomain","var(--l1)"], repo:["Repo & akun GitHub","var(--l4)"],
+                sertifikat:["Saudara sertifikat","var(--l3)"], sidik:["Sidik jari bersama","var(--l7)"]};
+const STATUS = {kirim:["Antrean kirim","var(--q1)"], tinjau:["Tinjau manusia","var(--q2)"], arsip:["Arsip","var(--q3)"],
+                mati:["Tak terbaca / mati","var(--q4)"], belum:["Belum diambil","transparent"]};
+const TAG = {domain:"DOMAIN KORBAN", repo:"REPO", akun:"AKUN", kandidat:"INDUK"};
+
+let G = null, kasus = null, sim = null, pilih = null, aktifRel = new Set(Object.keys(RELASI));
+let tf = {x: 0, y: 0, k: 1};
+
+/* Tema */
+const tm = localStorage.getItem("pukat-tema"); if (tm) document.documentElement.dataset.theme = tm;
+$("tema").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t; localStorage.setItem("pukat-tema", t); };
+
+/* Data */
+async function muat() {
+  $("ringkas").textContent = "Memuat jaringan…";
+  const r = await fetch("/api/jaringan", {cache: "no-store"}); G = await r.json();
+  const siap = G.klaster.reduce((a, k) => a + k.kirim, 0);
+  $("ringkas").textContent = `${fmt(G.total.klaster)} kasus · ${fmt(G.total.simpul)} simpul · ${fmt(siap)} siap kirim di dalam jaringan`;
+  renderDaftar(); bukaKasus(kasus && G.graf[kasus] ? kasus : G.klaster[0]?.id);
+}
+$("muatUlang").onclick = muat;
+
+function nama(id) { return id.replace(/^(repo|akun):/, ""); }
+function tipeKartu(s) { return s.tipe === "domain" || s.tipe === "akun" || (s.tipe === "kandidat" && s.derajat >= 6); }
+
+/* Daftar kasus */
+function renderDaftar() {
+  const q = $("cari").value.trim().toLowerCase();
+  let data = G.klaster;
+  if (q) data = data.filter(k => k.hub.toLowerCase().includes(q) ||
+    (G.graf[k.id]?.simpul || []).some(s => s.id.toLowerCase().includes(q) || (s.contoh || []).some(c => c.includes(q))));
+  $("daftar").innerHTML = data.slice(0, 120).map(k => {
+    const tot = Object.values(k.relasi).reduce((a, b) => a + b, 0) || 1;
+    return `<button class="kas" data-id="${esc(k.id)}" aria-current="${k.id === kasus}">
+      <div class="judul">${esc(nama(k.hub))}</div>
+      <div class="meta"><span><b class="num">${fmt(k.kirim)}</b> siap kirim</span><span class="num">${fmt(k.ukuran)} simpul</span>${G.graf[k.id] ? "" : "<span>ringkasan saja</span>"}</div>
+      <div class="rel">${Object.entries(k.relasi).map(([j, n]) => `<span title="${esc(RELASI[j]?.[0] || j)}: ${n}" style="width:${100 * n / tot}%;background:${RELASI[j]?.[1] || "var(--mu)"}"></span>`).join("")}</div>
+    </button>`;
+  }).join("") || `<p class="kosong">Tidak ada kasus yang cocok.</p>`;
+  document.querySelectorAll(".kas").forEach(b => b.onclick = () => {
+    if (!G.graf[b.dataset.id]) return;
+    bukaKasus(b.dataset.id);
+    const s = q && G.graf[b.dataset.id].simpul.find(s => s.id.toLowerCase().includes(q));
+    if (s) pilihSimpul(s.id);
+  });
+}
+$("cari").oninput = renderDaftar;
+
+/* Alat */
+function renderAlat() {
+  const ada = new Set(G.graf[kasus].tepi.map(t => t.jenis));
+  $("alat").innerHTML = Object.entries(RELASI).filter(([j]) => ada.has(j)).map(([j, [n, w]]) =>
+    `<button class="chip" data-j="${j}" aria-pressed="${aktifRel.has(j)}"><i style="background:${w}"></i>${n}</button>`).join("") +
+    `<button class="chip" id="pas">⤢ Pas layar</button><button class="chip" id="tata">↻ Tata ulang</button>`;
+  document.querySelectorAll(".chip[data-j]").forEach(b => b.onclick = () => {
+    aktifRel.has(b.dataset.j) ? aktifRel.delete(b.dataset.j) : aktifRel.add(b.dataset.j); bukaKasus(kasus, true); });
+  $("pas").onclick = pasLayar; $("tata").onclick = () => bukaKasus(kasus, true);
+  $("legenda").innerHTML = `<span><i style="border-radius:2px;transform:rotate(45deg) scale(.8);background:var(--l4)"></i>Repo GitHub</span>` + Object.entries(STATUS).map(([, [n, w]]) =>
+    `<span><i style="background:${w};${w === "transparent" ? "outline:1px dashed var(--bd2)" : ""}"></i>${n}</span>`).join("") +
+    `<span><i style="border-radius:3px;background:var(--kartu);outline:1px solid var(--bd2)"></i>Kartu = simpul poros</span>`;
+}
+
+/* Cerita otomatis: hanya fakta yang terhitung dari graf */
+function renderCerita() {
+  const k = G.klaster.find(k => k.id === kasus), r = k.relasi, h = esc(nama(k.hub));
+  const tipe = G.graf[kasus].simpul.find(s => s.id === k.hub)?.tipe, kal = [];
+  if (tipe === "akun") kal.push(`<b>Akun penerbit</b>Akun GitHub <span class="num">${h}</span> terhubung ke ${fmt(r.repo || 0)} relasi repo/halaman.`);
+  else if (tipe === "domain") kal.push(`<b>Domain korban</b>Domain sah <span class="num">${h}</span>: ${fmt(r.subdomain || 0)} subdomain tercatat; sebagian diterbitkan lewat ${fmt(r.repo || 0)} relasi repo GitHub.`);
+  else if (r.cermin) kal.push(`<b>Ladang tautan</b>Halaman <span class="num">${h}</span> menautkan atau mengalihkan ke <b class="num" style="display:inline;color:var(--t1);font-size:13px;letter-spacing:0;text-transform:none">${fmt(r.cermin)}</b> alamat.`);
+  else if (r.subdomain) kal.push(`<b>Domain korban</b><span class="num">${h}</span>: ${fmt(r.subdomain)} subdomain tercatat terhubung.`);
+  else if (r.repo) kal.push(`<b>Akun penerbit</b><span class="num">${h}</span> menerbitkan ${fmt(r.repo)} relasi repo/halaman.`);
+  else kal.push(`<b>Jaringan</b><span class="num">${h}</span>`);
+  kal.push(` Dari ${fmt(k.ukuran)} simpul: <b style="display:inline;color:var(--t1);font-size:13px;letter-spacing:0;text-transform:none">${fmt(k.kirim)}</b> siap kirim, ${fmt(k.tinjau)} perlu tinjau, ${fmt(k.mati)} mati atau tak terbaca.`);
+  $("cerita").innerHTML = kal.join(""); $("cerita").hidden = false;
+}
+
+/* Graf + simulasi gaya (tanpa pustaka luar) */
+function bukaKasus(id, paksa) {
+  if (!id) return;
+  const ganti = id !== kasus; kasus = id;
+  document.querySelectorAll(".kas").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  const g = G.graf[id];
+  const tepi = g.tepi.filter(t => aktifRel.has(t.jenis));
+  const pakai = new Set(tepi.flatMap(t => [t.a, t.b]));
+  const simpul = g.simpul.filter(s => pakai.has(s.id) || g.tepi.length === 0)
+    .sort((a, b) => tipeKartu(a) - tipeKartu(b));                        // kartu digambar paling atas
+  const lama = sim && !ganti && !paksa ? new Map(sim.n.map(n => [n.id, n])) : new Map();
+  const W = $("papan").clientWidth, H = $("papan").clientHeight;
+  const n = simpul.map((s, i) => {
+    const o = lama.get(s.id), a = i * 2.39996;
+    return {...s, x: o?.x ?? W / 2 + Math.cos(a) * 12 * Math.sqrt(i + 1), y: o?.y ?? H / 2 + Math.sin(a) * 12 * Math.sqrt(i + 1), vx: 0, vy: 0,
+            r: s.tipe === "ikat" ? 10 + Math.min(14, Math.sqrt(s.n) * 1.6) : tipeKartu(s) ? 22 : s.status === "kirim" ? 7 : 5.5};
+  });
+  const idx = new Map(n.map((s, i) => [s.id, i]));
+  const e = tepi.filter(t => idx.has(t.a) && idx.has(t.b)).map(t => ({...t, s: idx.get(t.a), t: idx.get(t.b)}));
+  sim = {n, e, alfa: 1, idx, tetangga: n.map(() => new Set())};
+  e.forEach(t => { sim.tetangga[t.s].add(t.t); sim.tetangga[t.t].add(t.s); });
+  if (ganti) { tf = {x: 0, y: 0, k: 1}; pilih = null; $("berkas").innerHTML = `<p class="kosong">Belum ada simpul dipilih.</p>`; }
+  gambar(); renderAlat(); renderCerita(); jalan();
+  if (ganti) setTimeout(pasLayar, 900);
+}
+
+function gambar() {
+  const gT = $("gTepi"), gS = $("gSimpul");
+  gT.innerHTML = sim.e.map((t, i) => `<path class="tepi" data-i="${i}" stroke="${RELASI[t.jenis]?.[1] || "var(--mu)"}"/>`).join("");
+  gS.innerHTML = sim.n.map((s, i) => {
+    if (s.tipe === "ikat") {
+      const [lab, w] = STATUS[s.status];
+      return `<g class="simpul" data-i="${i}"><circle class="inti" r="${s.r}" fill="${w === "transparent" ? "var(--board)" : w}" fill-opacity=".35" stroke="var(--bd2)" stroke-dasharray="3 2"/>
+        <text text-anchor="middle" dy="3.5" style="fill:var(--t1);font-family:inherit;font-weight:600">+${fmt(s.n)}</text></g>`;
+    }
+    if (tipeKartu(s)) {
+      const label = nama(s.id), pendek = label.length > 26 ? label.slice(0, 25) + "…" : label, lb = Math.max(110, pendek.length * 6.6 + 20);
+      const warnaTag = s.tipe === "domain" ? "var(--l1)" : s.tipe === "kandidat" ? "var(--l8)" : "var(--l4)";
+      const st = s.status ? STATUS[s.status][1] : null;
+      return `<g class="simpul kartu" data-i="${i}" data-lb="${lb}">
+        <rect class="badan" x="${-lb / 2}" y="-20" width="${lb}" height="40" rx="6"/>
+        ${st && st !== "transparent" ? `<rect x="${-lb / 2}" y="-20" width="4" height="40" rx="2" fill="${st}"/>` : ""}
+        <text class="tag" x="${-lb / 2 + 12}" y="-5" style="fill:${warnaTag}">${TAG[s.tipe] || ""}</text>
+        <text class="nama" x="${-lb / 2 + 12}" y="11">${esc(pendek)}</text>
+        <circle cx="0" cy="-20" r="4.5" fill="var(--brand)" stroke="var(--kartu)" stroke-width="1.5"/></g>`;
+    }
+    if (s.tipe === "repo" || !s.status)                                   // repo/sidik: belah ketupat kecil
+      return `<g class="simpul" data-i="${i}"><rect class="inti" x="-5" y="-5" width="10" height="10" transform="rotate(45)" rx="1.5" fill="var(--l4)" stroke="var(--board)" stroke-width="1.5"/></g>`;
+    const w = STATUS[s.status]?.[1] || "var(--mu)";
+    return `<g class="simpul" data-i="${i}">${s.status === "kirim" ? `<circle class="denyut" r="${s.r}" fill="none" stroke="${w}" stroke-width="2"/>` : ""}
+      <circle class="inti" r="${s.r}" fill="${w === "transparent" ? "var(--board)" : w}" stroke="${w === "transparent" ? "var(--bd2)" : "var(--board)"}" stroke-width="1.5" ${s.status === "belum" ? 'stroke-dasharray="2 2"' : ""}/></g>`;
+  }).join("");
+  gS.querySelectorAll(".simpul").forEach(el => {
+    const i = +el.dataset.i;
+    el.onpointerenter = ev => sorot(i, ev); el.onpointermove = ev => posTip(ev); el.onpointerleave = () => sorot(null);
+    el.onpointerdown = ev => seretSimpul(ev, i);
+  });
+  posisi();
+}
+
+function posisi() {
+  $("dunia").setAttribute("transform", `translate(${tf.x},${tf.y}) scale(${tf.k})`);
+  const n = sim.n;
+  $("gTepi").querySelectorAll("path").forEach((p, i) => {
+    const t = sim.e[i], a = n[t.s], b = n[t.t], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, lengkung = Math.min(28, len * .12);
+    p.setAttribute("d", `M${a.x},${a.y} Q${mx - dy / len * lengkung},${my + dx / len * lengkung} ${b.x},${b.y}`);
+  });
+  $("gSimpul").querySelectorAll(".simpul").forEach((g, i) => g.setAttribute("transform", `translate(${n[i].x},${n[i].y})`));
+}
+
+function langkah() {
+  const n = sim.n, e = sim.e, a = sim.alfa, W = $("papan").clientWidth, H = $("papan").clientHeight;
+  for (let i = 0; i < n.length; i++) for (let j = i + 1; j < n.length; j++) {    // tolakan (n <= ~250)
+    let dx = n[j].x - n[i].x, dy = n[j].y - n[i].y, d2 = dx * dx + dy * dy || .01;
+    const min = n[i].r + n[j].r + 14;
+    const f = (900 / d2 + (d2 < min * min ? (min - Math.sqrt(d2)) * .25 : 0)) * a, d = Math.sqrt(d2);
+    dx /= d; dy /= d; n[i].vx -= dx * f; n[i].vy -= dy * f; n[j].vx += dx * f; n[j].vy += dy * f;
+  }
+  e.forEach(t => {                                                                  // pegas
+    const p = n[t.s], q = n[t.t], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1;
+    const L = (q.tipe === "ikat" || p.tipe === "ikat" ? 50 : 70) + p.r + q.r, f = (d - L) / d * .06 * a;
+    p.vx += dx * f; p.vy += dy * f; q.vx -= dx * f; q.vy -= dy * f;
+  });
+  n.forEach(s => {
+    s.vx += (W / 2 - s.x) * .004 * a; s.vy += (H / 2 - s.y) * .004 * a;
+    if (s.tetap) { s.x = s.fx; s.y = s.fy; s.vx = s.vy = 0; return; }
+    s.vx *= .6; s.vy *= .6; s.x += s.vx; s.y += s.vy;
+  });
+  sim.alfa *= .985;
+}
+let jalanId = 0;
+function jalan() {
+  const id = ++jalanId;
+  const putar = () => { if (id !== jalanId) return; langkah(); posisi(); if (sim.alfa > .02) requestAnimationFrame(putar); };
+  requestAnimationFrame(putar);
+}
+function hangatkan() { if (sim.alfa < .3) { sim.alfa = .3; jalan(); } }
+
+function pasLayar() {
+  if (!sim?.n.length) return;
+  const xs = sim.n.map(s => s.x), ys = sim.n.map(s => s.y), W = $("papan").clientWidth, H = $("papan").clientHeight;
+  const x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 70, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 110;
+  const k = Math.min(2.2, Math.max(.2, Math.min(W / (x1 - x0), H / (y1 - y0))));
+  tf = {k, x: W / 2 - k * (x0 + x1) / 2, y: (H - 50) / 2 - k * (y0 + y1) / 2 + 20}; posisi();
+}
+
+/* Interaksi: sorot kerabat, seret, zum, geser */
+const tip = $("tip");
+function posTip(ev) { let x = ev.clientX + 14, y = ev.clientY + 14; const r = tip.getBoundingClientRect();
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function sorot(i, ev) {
+  const svg = $("svg");
+  if (i === null) { svg.classList.remove("redup"); tip.style.opacity = 0;
+    svg.querySelectorAll(".terang").forEach(x => x.classList.remove("terang")); if (pilih !== null) sorot(sim.idx.get(pilih)); return; }
+  if (i === undefined) return;
+  svg.classList.add("redup"); svg.querySelectorAll(".terang").forEach(x => x.classList.remove("terang"));
+  const set = new Set([i, ...sim.tetangga[i]]);
+  $("gSimpul").querySelectorAll(".simpul").forEach((g, j) => set.has(j) && g.classList.add("terang"));
+  $("gTepi").querySelectorAll("path").forEach((p, j) => (sim.e[j].s === i || sim.e[j].t === i) && p.classList.add("terang"));
+  if (ev) { const s = sim.n[i];
+    tip.innerHTML = s.tipe === "ikat" ? `<b>+${fmt(s.n)} ${esc(STATUS[s.status][0].toLowerCase())}</b><br><span class="dom">${s.contoh.map(esc).join("<br>")}${s.n > 5 ? "<br>…" : ""}</span>`
+      : `<span class="dom">${esc(nama(s.id))}</span><br>${s.status ? esc(STATUS[s.status][0]) : esc(TAG[s.tipe] || s.tipe)}${s.skor != null ? ` · skor ${(+s.skor).toFixed(2).replace(".", ",")}` : ""} · ${sim.tetangga[i].size} kerabat`;
+    tip.style.opacity = 1; posTip(ev); }
+}
+function keDunia(ev) { const r = $("svg").getBoundingClientRect(); return [(ev.clientX - r.left - tf.x) / tf.k, (ev.clientY - r.top - tf.y) / tf.k]; }
+function seretSimpul(ev, i) {
+  ev.stopPropagation(); const s = sim.n[i], [x0, y0] = keDunia(ev); let gerak = false;
+  s.tetap = true; s.fx = s.x; s.fy = s.y;
+  const geser = e => { const [x, y] = keDunia(e); if (Math.hypot(x - x0, y - y0) > 3) gerak = true; s.fx = x; s.fy = y; hangatkan(); };
+  const lepas = () => { removeEventListener("pointermove", geser); removeEventListener("pointerup", lepas);
+    if (!gerak) { s.tetap = false; pilihSimpul(s.id); } };
+  addEventListener("pointermove", geser); addEventListener("pointerup", lepas);
+}
+$("svg").addEventListener("pointerdown", ev => {
+  const x0 = ev.clientX - tf.x, y0 = ev.clientY - tf.y; $("svg").classList.add("geser");
+  const geser = e => { tf.x = e.clientX - x0; tf.y = e.clientY - y0; posisi(); };
+  const lepas = () => { $("svg").classList.remove("geser"); removeEventListener("pointermove", geser); removeEventListener("pointerup", lepas); };
+  addEventListener("pointermove", geser); addEventListener("pointerup", lepas);
+});
+$("svg").addEventListener("wheel", ev => {
+  ev.preventDefault(); const r = $("svg").getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  const k = Math.min(4, Math.max(.15, tf.k * Math.exp(-ev.deltaY * .0015)));
+  tf.x = mx - (mx - tf.x) * k / tf.k; tf.y = my - (my - tf.y) * k / tf.k; tf.k = k; posisi();
+}, {passive: false});
+
+/* Berkas simpul */
+function pilihSimpul(id) {
+  const i = sim.idx.get(id); if (i === undefined) return; pilih = id; const s = sim.n[i];
+  $("gSimpul").querySelectorAll(".simpul").forEach((g, j) => g.classList.toggle("pilih", j === i));
+  sorot(i);
+  const kerabat = [...sim.tetangga[i]].map(j => {
+    const t = sim.e.find(t => (t.s === i && t.t === j) || (t.t === i && t.s === j));
+    return {j, s: sim.n[j], jenis: t.jenis, arah: t.s === i ? "ke" : "dari"};
+  }).sort((a, b) => (b.s.status === "kirim") - (a.s.status === "kirim") || (b.s.n || 0) - (a.s.n || 0));
+  const st = s.status ? STATUS[s.status] : null;
+  const baris = [
+    ["Jenis", s.tipe === "ikat" ? "Kumpulan terlipat" : TAG[s.tipe] ? (s.tipe === "kandidat" ? "Kandidat (poros)" : TAG[s.tipe].toLowerCase()) : "Kandidat"],
+    st ? ["Status", `<span class="lencana"><i style="width:8px;height:8px;border-radius:50%;background:${st[1]};${st[1] === "transparent" ? "outline:1px dashed var(--bd2)" : ""}"></i>${esc(st[0])}</span>`] : null,
+    s.skor != null ? ["Skor", `<span class="skor"><span class="bar"><b style="width:${100 * s.skor}%"></b></span><span class="num">${(+s.skor).toFixed(2).replace(".", ",")}</span></span>`] : null,
+    s.lajur ? ["Lajur", esc(s.lajur)] : null,
+    s.sumber ? ["Sumber", esc(s.sumber)] : null,
+    s.https ? ["HTTPS", s.https === "valid" ? "✓ Sah" : "✕ Tak sah"] : null,
+    ["Kerabat", `${fmt(kerabat.length)} simpul`],
+  ].filter(Boolean);
+  $("berkas").innerHTML = `<h3>${s.tipe === "ikat" ? `+${fmt(s.n)} ${esc(st[0].toLowerCase())}` : esc(nama(s.id))}</h3>
+    <dl class="baris">${baris.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+    ${s.alasan ? `<div class="alasan">${esc(s.alasan)}</div>` : ""}
+    ${s.tipe === "ikat" ? `<p class="sub">Contoh anggota</p><ul class="kerabat">${s.contoh.map(c => `<li><span class="dom" style="font-size:12px;font-family:ui-monospace,monospace">${esc(c)}</span></li>`).join("")}</ul>` : ""}
+    <p class="sub">Kerabat</p><ul class="kerabat">${kerabat.slice(0, 80).map(k => `<li><button data-id="${esc(k.s.id)}">
+      <i style="background:${RELASI[k.jenis]?.[1]}"></i><span class="dom">${k.s.tipe === "ikat" ? `+${fmt(k.s.n)} ${esc(STATUS[k.s.status][0].toLowerCase())}` : esc(nama(k.s.id))}</span>
+      <span style="color:var(--mu)">${esc(RELASI[k.jenis]?.[0].split(" ")[0] || k.jenis)}</span></button></li>`).join("")}</ul>
+    <p class="sub" style="text-transform:none;letter-spacing:0">Teks saja, tanpa tautan. Kirim tetap lewat Loket oleh manusia.</p>`;
+  $("berkas").querySelectorAll("button[data-id]").forEach(b => b.onclick = () => pilihSimpul(b.dataset.id));
+}
+
+addEventListener("resize", () => sim && pasLayar());
+muat();
+</script>
+</body>
+</html>

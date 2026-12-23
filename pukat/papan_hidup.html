@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUKAT · Ruang Kendali</title>
+<style>
+/* Papan Kita hidup. Baca-saja, lokal (127.0.0.1). Semua angka dari /api (basis data), tidak diketik tangan.
+   Teks dari situs (domain, alasan) selalu di-escape: datanya berasal dari halaman yang tidak dipercaya. */
+:root{
+  --bg:#0a0a0b;--sf:#111113;--sf2:#18181b;--bd:#27272a;--bd2:#3f3f46;
+  --t1:#fafafa;--t2:#c3c2b7;--mu:#8b8a85;--gr:#232326;--ax:#383835;
+  --brand:#f4474c;
+  --l1:#3987e5;--l2:#d95926;--l3:#199e70;--l4:#c98500;--l5:#d55181;--l6:#0ca30c;--l7:#9085e9;
+  --q1:#3987e5;--q2:#1c5cab;--q3:#46464c;--q4:#2a2a2e;
+  --good:#0ca30c;--warn:#fab219;--crit:#d03b3b;
+  --shadow:0 4px 14px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.4);
+}
+[data-theme="light"]{
+  --bg:#f9f9f7;--sf:#fcfcfb;--sf2:#f3f3f0;--bd:#e1e0d9;--bd2:#c3c2b7;
+  --t1:#0b0b0b;--t2:#52514e;--mu:#898781;--gr:#e1e0d9;--ax:#c3c2b7;
+  --l1:#2a78d6;--l2:#eb6834;--l3:#1baf7a;--l4:#eda100;--l5:#e87ba4;--l6:#008300;--l7:#6250d6;
+  --q1:#2a78d6;--q2:#86b6ef;--q3:#c3c2b7;--q4:#e8e7e2;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:20px 24px 40px}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+
+/* Kepala */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--bd);margin-bottom:20px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo svg{flex:none}
+.logo b{font-size:18px;letter-spacing:.08em}
+.logo span{color:var(--mu);font-size:13px;display:block;line-height:1.2}
+.sela{flex:1}
+.nav{display:flex;gap:4px;margin-left:12px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:3px}
+.nav a{color:var(--t2);text-decoration:none;padding:5px 12px;border-radius:9px;font-size:13px}
+.nav a:hover{color:var(--t1)}
+.nav a[aria-current]{background:var(--sf2);color:var(--t1);box-shadow:inset 0 0 0 1px var(--bd)}
+.pil{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--t2);white-space:nowrap}
+.titik{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(12,163,12,.6);animation:denyut 2s infinite}
+.titik.diam{background:var(--mu);animation:none}
+.titik.galat{background:var(--crit);animation:none}
+@keyframes denyut{0%{box-shadow:0 0 0 0 rgba(12,163,12,.55)}70%{box-shadow:0 0 0 8px rgba(12,163,12,0)}100%{box-shadow:0 0 0 0 rgba(12,163,12,0)}}
+.tombol{border:1px solid var(--bd);background:var(--sf);border-radius:12px;padding:7px 12px;cursor:pointer;font-size:13px}
+.tombol:hover{background:var(--sf2)}
+.tombol:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--l1);outline-offset:2px}
+.mundur{font-size:13px;color:var(--t2)}
+.mundur b{color:var(--t1);font-size:15px}
+
+/* Saringan lajur */
+.saring{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.saring>span{color:var(--mu);font-size:12px;margin-right:4px;text-transform:uppercase;letter-spacing:.06em}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:5px 12px 5px 9px;cursor:pointer;font-size:13px;color:var(--t1)}
+.chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chip[aria-pressed="false"]{color:var(--mu);background:transparent}
+.chip[aria-pressed="false"] i{background:transparent!important;outline:1.5px solid var(--bd2)}
+
+/* Ubin */
+.ubin{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:12px}
+.u{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.u .lab{color:var(--t2);font-size:13px}
+.u .nil{font-size:34px;font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:6px 0 2px}
+.u .ket{color:var(--mu);font-size:12px}
+.u .delta{font-size:12px;color:var(--good);margin-left:6px;font-weight:500}
+.u.utama{border-color:color-mix(in srgb,var(--l1) 45%,var(--bd))}
+.u.utama::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--l1) 16%,transparent),transparent 60%);pointer-events:none}
+
+/* Kisi panel */
+.kisi{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.p{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.p h2{font-size:14px;font-weight:600;margin:0}
+.p .sub{color:var(--mu);font-size:12px;margin:2px 0 12px}
+.p-head{display:flex;align-items:flex-start;gap:12px}
+.p-head>div:first-child{flex:1}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media (max-width:1100px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+@media (max-width:640px){.wrap{padding:14px}}
+
+/* Grafik */
+svg text{fill:var(--mu);font-size:11px;font-family:inherit}
+.gr line{stroke:var(--gr)}
+.dasar{stroke:var(--ax)}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--t2);margin-top:10px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.sorot{fill:var(--t1);opacity:.06}
+.ambang line{stroke:var(--t2);stroke-dasharray:3 3;stroke-width:1}
+.ambang text{fill:var(--t2);font-weight:600}
+.hit{fill:transparent;cursor:crosshair}
+
+/* Tabel & umpan */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mu);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);font-size:12px;position:sticky;top:0;background:var(--sf)}
+td{padding:8px 10px;border-bottom:1px solid var(--gr);vertical-align:middle}
+tr:hover td{background:var(--sf2)}
+.r{text-align:right}
+.dom{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+.alasan{color:var(--t2);font-size:12px;max-width:420px}
+.gulir{max-height:440px;overflow:auto;border-radius:8px}
+.cari{border:1px solid var(--bd);background:var(--bg);color:var(--t1);border-radius:10px;padding:7px 11px;width:220px;font:inherit;font-size:13px}
+.lj{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);white-space:nowrap}
+.lj i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.sk{display:inline-flex;align-items:center;gap:8px}
+.sk .bar{width:56px;height:6px;border-radius:3px;background:var(--gr);overflow:hidden}
+.sk .bar b{display:block;height:100%;background:var(--q1);border-radius:3px}
+.lencana{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--bd);border-radius:999px;padding:1px 8px;color:var(--t2);white-space:nowrap}
+.lencana.ok{border-color:color-mix(in srgb,var(--good) 50%,var(--bd))}
+.lencana.awas{border-color:color-mix(in srgb,var(--warn) 55%,var(--bd))}
+.lencana.gagal{border-color:color-mix(in srgb,var(--crit) 55%,var(--bd))}
+.umpan{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto}
+.umpan li{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--gr)}
+.umpan li i{width:8px;height:8px;border-radius:2px}
+.umpan .wkt{color:var(--mu);font-size:11.5px;white-space:nowrap}
+.umpan li.baru{animation:kilau 2.4s ease-out}
+@keyframes kilau{from{background:color-mix(in srgb,var(--l1) 22%,transparent)}to{background:transparent}}
+.sensor{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.sensor div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf2)}
+.sensor small{color:var(--mu);grid-column:1/-1}
+.kosong{color:var(--mu);font-size:13px;padding:24px 0;text-align:center}
+.kaki{color:var(--mu);font-size:12px;margin-top:20px;line-height:1.6}
+.lagi{margin-top:10px}
+
+/* Tooltip */
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:9px 11px;font-size:12px;box-shadow:var(--shadow);min-width:150px;opacity:0;transition:opacity .08s}
+#tip b{display:block;margin-bottom:4px;font-size:12.5px}
+#tip .br{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;color:var(--t2)}
+#tip .br i{width:8px;height:8px;border-radius:2px}
+#tip .br span:last-child{color:var(--t1);text-align:right}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--brand)"/><path d="M8 10h18M8 17h18M8 24h18M12 7v20M17 7v20M22 7v20" stroke="#fff" stroke-width="1.6" opacity=".9"/></svg>
+    <div><b>PUKAT</b><span>Ruang Kendali · Papan Kita</span></div>
+  </div>
+  <nav class="nav"><a href="/" aria-current="page">Ikhtisar</a><a href="/jaringan">Peta Jaringan</a></nav>
+  <div class="sela"></div>
+  <div class="mundur" id="mundur" aria-live="polite"></div>
+  <div class="pil" id="status" role="status"><span class="titik" id="titik"></span><span id="statusTeks">Menghubungkan…</span></div>
+  <button class="tombol" id="jeda" aria-pressed="false">Jeda</button>
+  <button class="tombol" id="tema" aria-label="Ganti tema terang/gelap">Tema</button>
+</header>
+
+<div class="saring" id="saring" role="group" aria-label="Saring lajur"><span>Lajur</span></div>
+
+<section class="ubin" id="ubin" aria-label="Ringkasan"></section>
+
+<div class="kisi">
+  <section class="p c7">
+    <div class="p-head"><div><h2>Corong per lajur</h2><p class="sub">Nasib setiap kandidat: dari temuan sampai antrean kirim. Lebar = 100% kandidat lajur itu.</p></div></div>
+    <div id="corong"></div>
+    <div class="legenda" id="legCorong"></div>
+  </section>
+  <section class="p c5">
+    <div class="p-head"><div><h2>Sensor penemuan</h2><p class="sub">Kursor log Certificate Transparency; kapan terakhir bergerak.</p></div></div>
+    <div class="sensor" id="sensor"></div>
+  </section>
+
+  <section class="p c7">
+    <div class="p-head"><div><h2>Kandidat ditemukan per jam</h2><p class="sub">72 jam terakhir, WIB, ditumpuk per lajur. Arahkan kursor untuk rincian.</p></div><button class="tombol skala" aria-pressed="false">Skala log</button></div>
+    <div id="perJam"></div>
+    <div class="legenda" id="legJam"></div>
+  </section>
+  <section class="p c5">
+    <div class="p-head"><div><h2>Sebaran skor Juru Nilai</h2><p class="sub">Kandidat terbaca. Garis putus = ambang tinjau dan kirim.</p></div><button class="tombol skala" aria-pressed="false">Skala log</button></div>
+    <div id="histo"></div>
+    <div class="legenda" id="legHisto"></div>
+  </section>
+
+  <section class="p c8">
+    <div class="p-head">
+      <div><h2>Antrean kirim</h2><p class="sub" id="subAntrean">Urutan Loket: HTTPS sah dulu, lalu skor tertinggi. Teks saja, tanpa tautan.</p></div>
+      <input class="cari" id="cari" type="search" placeholder="Cari domain atau alasan…" aria-label="Cari di antrean kirim">
+    </div>
+    <div class="gulir"><table><thead><tr><th>#</th><th>Domain</th><th>Lajur</th><th>Skor</th><th>HTTPS</th><th>Alasan</th></tr></thead><tbody id="antrean"></tbody></table></div>
+    <button class="tombol lagi" id="lagi">Tampilkan lebih banyak</button>
+  </section>
+  <section class="p c4">
+    <div class="p-head"><div><h2>Umpan langsung</h2><p class="sub">40 kandidat terbaru masuk basis data.</p></div></div>
+    <ul class="umpan" id="umpan"></ul>
+  </section>
+
+  <section class="p c12">
+    <div class="p-head"><div><h2>Presisi terukur</h2><p class="sub" id="subSampel"></p></div></div>
+    <div id="sampel"></div>
+  </section>
+</div>
+
+<p class="kaki">Papan internal tim, baca-saja, hanya di 127.0.0.1. Domain ditampilkan sebagai teks, tidak sebagai tautan, dan halaman ini tidak memuat aset luar.
+Angka dibangkitkan dari basis data setiap pembaruan; angka yang belum diukur tidak ditampilkan sebagai capaian. <span id="dibangkitkan"></span></p>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+const NAMA = {1:"Arus Sertifikat",2:"Peta Bandar",3:"Daftar Cermin",4:"Parasit",5:"Rantai Pengalihan",6:"Sapuan Nama",7:"Sapuan Peladen"};
+const JEDA_MS = 15000;
+const fmt = n => (n ?? 0).toLocaleString("id-ID");
+const pct = (n, N) => N ? (100 * n / N).toLocaleString("id-ID", {maximumFractionDigits: 1}) + "%" : "–";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const warna = l => `var(--l${Math.min(+l, 7)})`;
+const $ = id => document.getElementById(id);
+
+let logSkala = localStorage.getItem("pukat-log") === "1";
+const tf = v => logSkala ? Math.log10(1 + v) : v;
+const tikSkala = maks => logSkala ? [0, 1, 10, 100, 1000, 10000, 100000].filter(v => v <= maks) : [0, Math.round(maks / 2), maks];
+let D = null, awal = null, aktif = new Set(), dijeda = false, sisa = JEDA_MS / 1000, batasAntrean = 25, umpanLama = new Set(), galat = false;
+
+/* ---------- Tema ---------- */
+const temaTersimpan = localStorage.getItem("pukat-tema");
+if (temaTersimpan) document.documentElement.dataset.theme = temaTersimpan;
+$("tema").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t; localStorage.setItem("pukat-tema", t);
+};
+$("jeda").onclick = () => {
+  dijeda = !dijeda; $("jeda").textContent = dijeda ? "Lanjut" : "Jeda"; $("jeda").setAttribute("aria-pressed", dijeda); statusPil();
+};
+document.querySelectorAll(".skala").forEach(b => b.onclick = () => {
+  logSkala = !logSkala; localStorage.setItem("pukat-log", logSkala ? "1" : "0"); renderSemua();
+});
+$("cari").oninput = () => renderAntrean();
+$("lagi").onclick = () => { batasAntrean += 50; renderAntrean(); };
+
+/* ---------- Tooltip ---------- */
+const tip = $("tip");
+function tampilTip(e, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const sembunyiTip = () => tip.style.opacity = 0;
+const baris = (w, label, nilai) => `<div class="br"><i style="background:${w}"></i><span>${esc(label)}</span><span class="num">${nilai}</span></div>`;
+
+/* ---------- Waktu ---------- */
+function umur(iso) {
+  if (!iso) return "–";
+  const d = (Date.now() - new Date(iso)) / 1000;
+  if (d < 60) return Math.max(0, Math.round(d)) + " dtk lalu";
+  if (d < 3600) return Math.round(d / 60) + " mnt lalu";
+  if (d < 86400) return Math.round(d / 3600) + " jam lalu";
+  return Math.round(d / 86400) + " hari lalu";
+}
+function durasi(ms) {
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 1440), j = Math.floor(m % 1440 / 60);
+  return (h ? h + " hari " : "") + j + " jam " + (m % 60) + " mnt";
+}
+function mundur() {
+  if (!D) return;
+  if (!D.loket) { $("mundur").innerHTML = "Mode riset · <b>tanpa jendela kirim</b>"; return; }
+  const now = Date.now(), buka = new Date(D.loket.buka), tutup = new Date(D.loket.tutup);
+  $("mundur").innerHTML = now < buka ? `Loket buka dalam <b class="num">${durasi(buka - now)}</b>`
+    : now < tutup ? `Loket <b>terbuka</b> · tutup dalam <b class="num">${durasi(tutup - now)}</b>` : `Loket <b>sudah tutup</b>`;
+}
+function statusPil() {
+  const t = $("titik");
+  t.className = "titik" + (galat ? " galat" : dijeda ? " diam" : "");
+  $("statusTeks").textContent = galat ? "Peladen tak terjangkau" : dijeda ? "Dijeda" :
+    `Langsung · segar ${sisa} dtk lagi`;
+}
+
+/* ---------- Saringan lajur ---------- */
+function renderSaring() {
+  const lajur = Object.keys(D.praloket_per_lajur);
+  if (!aktif.size && !renderSaring.sudah) { lajur.forEach(l => aktif.add(l)); renderSaring.sudah = true; }
+  const el = $("saring");
+  el.innerHTML = "<span>Lajur</span>" + lajur.map(l =>
+    `<button class="chip" data-l="${esc(l)}" aria-pressed="${aktif.has(l)}"><i style="background:${warna(l)}"></i>${esc(l)} · ${esc(NAMA[l] || "")}</button>`).join("");
+  el.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    const l = b.dataset.l; aktif.has(l) ? aktif.delete(l) : aktif.add(l);
+    if (!aktif.size) aktif.add(l);   // minimal satu lajur
+    renderSemua();
+  });
+}
+
+/* ---------- Ubin ---------- */
+function jumlah(k) { return Object.entries(D.praloket_per_lajur).filter(([l]) => aktif.has(l)).reduce((a, [, p]) => a + p[k], 0); }
+function renderUbin() {
+  const total = jumlah("total"), kirim = jumlah("antrean_kirim");
+  const ent = Object.entries(D.entri.per_lajur).filter(([l]) => aktif.has(l)).map(([, p]) => p);
+  const terkirim = ent.reduce((a, p) => a + p.terkirim, 0), valid = ent.reduce((a, p) => a + p.valid, 0);
+  const awalKirim = awal ? Object.entries(awal.praloket_per_lajur).filter(([l]) => aktif.has(l)).reduce((a, [, p]) => a + p.antrean_kirim, 0) : kirim;
+  const d = kirim - awalKirim;
+  const ubin = [
+    ["Antrean kirim", fmt(kirim) + (d > 0 ? `<span class="delta">+${fmt(d)}</span>` : ""), `${fmt(kirim)} dari ${fmt(total)} kandidat (${pct(kirim, total)}) · skor ≥ ${D.ambang.kirim.toLocaleString("id-ID")}`, true],
+    ["Tinjau manusia", fmt(jumlah("tinjau")), `zona ragu ${D.ambang.tinjau.toLocaleString("id-ID")}–${(D.ambang.kirim - .01).toLocaleString("id-ID")}`],
+    ["Belum diambil", fmt(jumlah("belum_terambil")), `${fmt(jumlah("tak_terbaca"))} lainnya tak terbaca`],
+    ["Diambil 10 menit", fmt(D.diambil_10_menit), "halaman terverifikasi hidup, semua lajur"],
+    ["Terkirim · Valid", `${fmt(terkirim)} · ${fmt(valid)}`, terkirim ? `presisi ${fmt(valid)} dari ${fmt(ent.reduce((a, p) => a + p.valid + p.ditolak, 0))} berputusan` : "belum ada entri dikirim ke panitia"],
+  ];
+  $("ubin").innerHTML = ubin.map(([a, b, c, u]) =>
+    `<div class="u${u ? " utama" : ""}"><div class="lab">${a}</div><div class="nil num">${b}</div><div class="ket">${c}</div></div>`).join("");
+}
+
+/* ---------- Corong (100% bertumpuk) ---------- */
+const TAHAP = [["antrean_kirim", "Antrean kirim", "var(--q1)"], ["tinjau", "Tinjau", "var(--q2)"], ["arsip", "Arsip", "var(--q3)"],
+               ["tak_terbaca", "Tak terbaca", "var(--q4)"], ["belum_terambil", "Belum diambil", "transparent"]];
+function renderCorong() {
+  const el = $("corong"), W = el.clientWidth || 600, kiri = 150, kanan = 70, lb = Math.max(40, W - kiri - kanan), t = 34, sela = 14;
+  const data = Object.entries(D.praloket_per_lajur).filter(([l]) => aktif.has(l));
+  const H = data.length * (t + sela);
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Corong kandidat per lajur">`;
+  data.forEach(([l, p], i) => {
+    const y = i * (t + sela); let x = kiri;
+    s += `<text x="0" y="${y + t / 2 + 4}" style="fill:var(--t1);font-size:12.5px">${esc(l)} · ${esc(NAMA[l] || "")}</text>`;
+    s += `<rect x="${kiri}" y="${y}" width="${lb}" height="${t}" rx="4" fill="none" stroke="var(--bd)"/>`;
+    TAHAP.forEach(([k, nama, w]) => {
+      const n = p[k]; if (!n || !p.total) return;
+      const lebar = Math.max(2, lb * n / p.total);
+      s += `<rect class="seg" x="${x + 1}" y="${y + 1}" width="${Math.max(1, lebar - 2)}" height="${t - 2}" rx="3" fill="${w}"
+        ${w === "transparent" ? 'stroke="var(--bd2)" stroke-dasharray="3 2"' : ""} data-t="${esc(`${l}|${nama}|${n}|${p.total}`)}"/>`;
+      x += lebar;
+    });
+    s += `<text x="${W - kanan + 10}" y="${y + t / 2 + 4}" class="num" style="fill:var(--t2)">${fmt(p.total)}</text>`;
+  });
+  el.innerHTML = s + "</svg>";
+  el.querySelectorAll(".seg").forEach(r => {
+    r.onmousemove = e => { const [l, nama, n, N] = r.dataset.t.split("|");
+      tampilTip(e, `<b>Lajur ${esc(l)} · ${esc(NAMA[l] || "")}</b>` + baris(r.getAttribute("fill") === "transparent" ? "var(--bd2)" : r.getAttribute("fill"), nama, `${fmt(+n)} dari ${fmt(+N)} · ${pct(+n, +N)}`)); };
+    r.onmouseleave = sembunyiTip;
+  });
+  $("legCorong").innerHTML = TAHAP.map(([, n, w]) => `<span><i style="background:${w};${w === "transparent" ? "outline:1px dashed var(--bd2)" : ""}"></i>${n}</span>`).join("");
+}
+
+/* ---------- Kandidat per jam (kolom bertumpuk) ---------- */
+function renderPerJam() {
+  const el = $("perJam"), W = el.clientWidth || 600, H = 220, ki = 40, ba = 24, at = 8;
+  const peta = {}; D.temuan_per_jam_lajur.forEach(r => { if (aktif.has(String(r.lajur))) (peta[r.jam] ||= {})[r.lajur] = r.n; });
+  const jam = []; const now = new Date();
+  for (let i = 71; i >= 0; i--) {   // 72 slot jam WIB, termasuk yang kosong
+    const d = new Date(now.getTime() - i * 3600e3 + 7 * 3600e3);
+    jam.push(d.toISOString().slice(0, 13));
+  }
+  const lajur = [...aktif].sort();
+  const tot = jam.map(j => lajur.reduce((a, l) => a + (peta[j]?.[l] || 0), 0));
+  const maks = Math.max(1, ...tot), skala = (H - ba - at) / tf(maks), lk = (W - ki) / jam.length;
+  const tik = tikSkala(maks);
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Kandidat ditemukan per jam, puncak ${maks}"><g class="gr">`;
+  tik.forEach(v => { const y = H - ba - tf(v) * skala; s += `<line x1="${ki}" x2="${W}" y1="${y}" y2="${y}"/><text x="${ki - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; });
+  s += `</g><line class="dasar" x1="${ki}" x2="${W}" y1="${H - ba}" y2="${H - ba}"/>`;
+  jam.forEach((j, i) => {
+    let kum = 0; const x = ki + i * lk + 1, w = Math.max(1, lk - 2);
+    lajur.forEach(l => { const n = peta[j]?.[l] || 0; if (!n) return;
+      const y0 = H - ba - tf(kum) * skala, y1 = H - ba - tf(kum + n) * skala, h = y0 - y1; kum += n;
+      s += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(1, h - (h > 3 ? 1 : 0))}" rx="${w > 6 ? 2 : 0}" fill="${warna(l)}"/>`; });
+    if (j.endsWith("T00")) s += `<text x="${x}" y="${H - 6}">${j.slice(8, 10)}/${j.slice(5, 7)} ${j.slice(11)}.00</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${ki + i * lk}" y="${at}" width="${lk}" height="${H - ba - at}"/>`;
+  });
+  el.innerHTML = s + `<rect id="sorotJam" class="sorot" x="0" y="${at}" width="${lk}" height="${H - ba - at}" visibility="hidden"/></svg>`;
+  const sorot = el.querySelector("#sorotJam");
+  el.querySelectorAll(".hit").forEach(r => {
+    r.onmousemove = e => { const i = +r.dataset.i, j = jam[i];
+      sorot.setAttribute("x", ki + i * lk); sorot.setAttribute("visibility", "visible");
+      tampilTip(e, `<b>${j.slice(8, 10)}/${j.slice(5, 7)} pukul ${j.slice(11)}.00 WIB</b>` +
+        lajur.map(l => baris(warna(l), `${l} · ${NAMA[l] || ""}`, fmt(peta[j]?.[l] || 0))).join("") +
+        `<div class="br" style="margin-top:4px"><i></i><span>Total</span><span class="num">${fmt(tot[i])}</span></div>`); };
+    r.onmouseleave = () => { sembunyiTip(); sorot.setAttribute("visibility", "hidden"); };
+  });
+  $("legJam").innerHTML = lajur.map(l => `<span><i style="background:${warna(l)}"></i>${esc(l)} · ${esc(NAMA[l] || "")}</span>`).join("");
+}
+
+/* ---------- Sebaran skor ---------- */
+function renderHisto() {
+  const el = $("histo"), W = el.clientWidth || 420, H = 220, ki = 40, ba = 24, at = 18;
+  const ember = Array.from({length: 20}, () => ({}));
+  D.sebaran_skor.forEach(r => { if (aktif.has(String(r.lajur))) ember[r.ember][r.lajur] = r.n; });
+  const lajur = [...aktif].sort();
+  const tot = ember.map(e => lajur.reduce((a, l) => a + (e[l] || 0), 0));
+  const maks = Math.max(1, ...tot), skala = (H - ba - at) / tf(maks), lk = (W - ki) / 20;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Sebaran skor Juru Nilai"><g class="gr">`;
+  tikSkala(maks).forEach(v => { const y = H - ba - tf(v) * skala; s += `<line x1="${ki}" x2="${W}" y1="${y}" y2="${y}"/><text x="${ki - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; });
+  s += `</g><line class="dasar" x1="${ki}" x2="${W}" y1="${H - ba}" y2="${H - ba}"/>`;
+  ember.forEach((e, i) => {
+    let kum = 0; const x = ki + i * lk + 1, w = lk - 2;
+    lajur.forEach(l => { const n = e[l] || 0; if (!n) return;
+      const y0 = H - ba - tf(kum) * skala, y1 = H - ba - tf(kum + n) * skala, h = y0 - y1; kum += n;
+      s += `<rect x="${x}" y="${y1}" width="${w}" height="${Math.max(1, h - (h > 3 ? 1 : 0))}" rx="2" fill="${warna(l)}"/>`; });
+    s += `<rect class="hit" data-i="${i}" x="${ki + i * lk}" y="${at}" width="${lk}" height="${H - ba - at}"/>`;
+  });
+  [0, .25, .5, .75, 1].forEach(v => s += `<text x="${ki + v * (W - ki)}" y="${H - 6}" text-anchor="${v === 1 ? "end" : v ? "middle" : "start"}">${v.toLocaleString("id-ID")}</text>`);
+  [[D.ambang.tinjau, "tinjau"], [D.ambang.kirim, "kirim"]].forEach(([v, n]) => {
+    const x = ki + v * (W - ki); s += `<g class="ambang"><line x1="${x}" x2="${x}" y1="${at - 4}" y2="${H - ba}"/><text x="${x + 4}" y="${at - 6}">${n} ≥ ${v.toLocaleString("id-ID")}</text></g>`;
+  });
+  el.innerHTML = s + "</svg>";
+  el.querySelectorAll(".hit").forEach(r => {
+    r.onmousemove = ev => { const i = +r.dataset.i, a = (i / 20).toFixed(2).replace(".", ","), b = ((i + 1) / 20).toFixed(2).replace(".", ",");
+      tampilTip(ev, `<b>Skor ${a}–${b}</b>` + lajur.map(l => baris(warna(l), `${l} · ${NAMA[l] || ""}`, fmt(ember[i][l] || 0))).join("")); };
+    r.onmouseleave = sembunyiTip;
+  });
+  $("legHisto").innerHTML = lajur.map(l => `<span><i style="background:${warna(l)}"></i>${esc(l)}</span>`).join("");
+}
+
+/* ---------- Antrean kirim ---------- */
+function lencanaHttps(h) {
+  if (h === "valid") return `<span class="lencana ok">✓ Sah</span>`;
+  if (h === "tak_valid") return `<span class="lencana gagal">✕ Tak sah</span>`;
+  return `<span class="lencana">– Belum dicek</span>`;
+}
+function renderAntrean() {
+  const q = $("cari").value.trim().toLowerCase();
+  const data = D.antrean_teratas.filter(r => aktif.has(String(r.lajur)) &&
+    (!q || r.kanonik.toLowerCase().includes(q) || (r.alasan || "").toLowerCase().includes(q)));
+  $("antrean").innerHTML = data.slice(0, batasAntrean).map((r, i) => `<tr>
+    <td class="num" style="color:var(--mu)">${i + 1}</td><td class="dom">${esc(r.kanonik)}</td>
+    <td><span class="lj"><i style="background:${warna(r.lajur)}"></i>${esc(r.lajur)}</span></td>
+    <td><span class="sk"><span class="bar"><b style="width:${Math.round(100 * r.skor)}%"></b></span><span class="num">${(+r.skor).toFixed(2).replace(".", ",")}</span></span></td>
+    <td>${lencanaHttps(r.https)}</td><td class="alasan">${esc(r.alasan)}</td></tr>`).join("") ||
+    `<tr><td colspan="6" class="kosong">Tidak ada yang cocok.</td></tr>`;
+  $("lagi").style.display = data.length > batasAntrean ? "" : "none";
+  $("subAntrean").textContent = `Menampilkan ${fmt(Math.min(batasAntrean, data.length))} dari ${fmt(data.length)} (maks. 300 teratas dimuat). HTTPS sah dulu, lalu skor. Teks saja, tanpa tautan.`;
+}
+
+/* ---------- Umpan langsung ---------- */
+function renderUmpan() {
+  const data = D.umpan.filter(r => aktif.has(String(r.lajur)));
+  const pertama = !umpanLama.size;
+  $("umpan").innerHTML = data.map(r => {
+    const st = r.tak_terbaca ? `<span class="lencana gagal">✕ Tak terbaca</span>` : r.skor == null ? `<span class="lencana">… Belum dinilai</span>`
+      : `<span class="lencana ${r.skor >= D.ambang.kirim ? "ok" : r.skor >= D.ambang.tinjau ? "awas" : ""}">${(+r.skor).toFixed(2).replace(".", ",")}</span>`;
+    return `<li class="${!pertama && !umpanLama.has(r.kanonik) ? "baru" : ""}"><i style="background:${warna(r.lajur)}"></i>
+      <div><div class="dom">${esc(r.kanonik)}</div><div class="wkt">Lajur ${esc(r.lajur)} · ${esc(umur(r.ditemukan_pada))}</div></div>${st}</li>`;
+  }).join("") || `<li class="kosong">Belum ada.</li>`;
+  umpanLama = new Set(D.umpan.map(r => r.kanonik));
+}
+
+/* ---------- Sensor ---------- */
+function renderSensor() {
+  $("sensor").innerHTML = D.kursor.map(k => {
+    const mnt = (Date.now() - new Date(k.diperbarui_pada)) / 60000;
+    const [kls, ikon, label] = mnt < 10 ? ["ok", "●", "Aktif"] : mnt < 60 ? ["awas", "▲", "Lambat"] : ["gagal", "■", "Diam"];
+    const nama = k.sumber.replace(/^ct(-tiled)?:https?:\/\//, "").replace(/\/$/, "");
+    return `<div><span class="dom">${esc(nama)}</span><span class="lencana ${kls}">${ikon} ${label}</span>
+      <small>${k.sumber.startsWith("ct-tiled") ? "tile" : "entri"} ke-${fmt(+k.posisi)} · bergerak ${esc(umur(k.diperbarui_pada))}</small></div>`;
+  }).join("") || `<p class="kosong">Belum ada kursor.</p>`;
+}
+
+/* ---------- Sampel lapor ---------- */
+function renderSampel() {
+  const s = D.sampel_lapor, el = $("sampel");
+  if (!s) { $("subSampel").textContent = "Sampel lapor belum dikunci."; el.innerHTML = ""; return; }
+  $("subSampel").textContent = `Sampel lapor ${s.kunci_utuh ? "terkunci dan utuh" : "TIDAK UTUH: jangan dipakai melapor"} · ${fmt(s.baris)} baris acak, terpisah dari data penyetelan · berlabel manusia ${fmt(s.berlabel_manusia)} dari ${fmt(s.baris)}.`;
+  const blok = [["Label manusia", s.presisi_manusia_per_lajur, "Satu-satunya angka yang sah untuk dilaporkan."],
+                ["Diperiksa di peramban (Claude, atas delegasi)", s.presisi_peramban_per_lajur, "Bukan label manusia; pembanding."],
+                ["Draf Claude", s.presisi_draf_claude_per_lajur, "Belum sah."]];
+  el.innerHTML = `<table><thead><tr><th>Sumber label</th>${Object.keys(NAMA).filter(l => blok.some(([, p]) => p[l])).map(l => `<th>Lajur ${l}</th>`).join("")}<th>Catatan</th></tr></thead><tbody>` +
+    blok.map(([nama, p, cat]) => `<tr><td>${esc(nama)}</td>${Object.keys(NAMA).filter(l => blok.some(([, q]) => q[l])).map(l =>
+      `<td class="num">${p[l] ? `<b>${pct(p[l].n, p[l].N)}</b> <span style="color:var(--mu)">${fmt(p[l].n)} dari ${fmt(p[l].N)}</span>` : `<span style="color:var(--mu)">belum diukur</span>`}</td>`).join("")}
+      <td class="alasan">${esc(cat)}</td></tr>`).join("") + `</tbody></table>` +
+    (s.peramban_judol_terlewat ? `<p class="sub" style="margin-top:10px">Judol terlihat yang berada di luar zona kirim (terlewat): ${fmt(s.peramban_judol_terlewat.n)} dari ${fmt(s.peramban_judol_terlewat.N)}. Lajur 1 (tiled), 2, dan 3 belum masuk sampel; presisinya belum terukur.</p>` : "");
+}
+
+/* ---------- Siklus ---------- */
+function renderSemua() {
+  document.querySelectorAll(".skala").forEach(b => { b.setAttribute("aria-pressed", logSkala); b.textContent = logSkala ? "Skala log ✓" : "Skala log"; });
+  renderSaring(); renderUbin(); renderCorong(); renderPerJam(); renderHisto(); renderAntrean(); renderUmpan(); renderSensor(); renderSampel(); mundur();
+  $("dibangkitkan").textContent = "Data dibangkitkan " + new Date(D.dibangkitkan_pada).toLocaleString("id-ID") + ".";
+}
+async function muat() {
+  try {
+    const r = await fetch("/api", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    D = await r.json(); awal ||= D; galat = false; renderSemua();
+  } catch (e) { galat = true; }
+  sisa = JEDA_MS / 1000; statusPil();
+}
+setInterval(() => { mundur(); if (!dijeda && --sisa <= 0) muat(); statusPil(); }, 1000);
+let ukur; addEventListener("resize", () => { clearTimeout(ukur); ukur = setTimeout(() => D && renderSemua(), 150); });
+muat();
+</script>
+</body>
+</html>

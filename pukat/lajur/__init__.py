@@ -1,0 +1,1 @@
+"""Tujuh lajur pencarian PUKAT."""

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="PUKAT — Pemburu Kanal Ilegal">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="45%" r="55%">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#ffffff" opacity=".07"/>
+    </pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="1280" height="400" rx="24" fill="#0b0c0f"/>
+  <rect width="1280" height="400" rx="24" fill="url(#dots)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#glow)"/>
+
+  <g stroke-width="2" fill="none" opacity=".85">
+    <path d="M980 200 C 930 140, 900 120, 860 96" stroke="#d4930f"/>
+    <path d="M980 200 C 1040 130, 1080 120, 1120 92" stroke="#d4930f"/>
+    <path d="M980 200 C 900 230, 870 260, 830 292" stroke="#3b82f6"/>
+    <path d="M980 200 C 1060 250, 1090 280, 1150 300" stroke="#3b82f6"/>
+    <path d="M980 200 C 990 270, 980 310, 990 348" stroke="#3b82f6"/>
+    <path d="M980 200 C 1050 190, 1110 190, 1190 196" stroke="#3b82f6"/>
+    <path d="M980 200 C 910 190, 860 186, 790 180" stroke="#2e9d6e"/>
+    <path d="M860 96 C 820 70, 790 60, 750 58" stroke="#d4930f" opacity=".6"/>
+    <path d="M1120 92 C 1160 66, 1190 56, 1230 52" stroke="#d4930f" opacity=".6"/>
+  </g>
+  <g>
+    <rect x="852" y="88" width="16" height="16" transform="rotate(45 860 96)" fill="#d4930f"/>
+    <rect x="1112" y="84" width="16" height="16" transform="rotate(45 1120 92)" fill="#d4930f"/>
+    <circle cx="750" cy="58" r="7" fill="#d4930f" opacity=".7"/>
+    <circle cx="1230" cy="52" r="7" fill="#d4930f" opacity=".7"/>
+    <circle cx="830" cy="292" r="11" fill="#3b82f6" stroke="#1e3a8a" stroke-width="6"/>
+    <circle cx="1150" cy="300" r="11" fill="#3b82f6" stroke="#1e3a8a" stroke-width="6"/>
+    <circle cx="990" cy="348" r="9" fill="#2563eb"/>
+    <circle cx="1190" cy="196" r="9" fill="#2563eb"/>
+    <circle cx="790" cy="180" r="9" fill="#2e9d6e"/>
+    <circle cx="980" cy="200" r="34" fill="#ef4444" opacity=".35" filter="url(#soft)"/>
+    <circle cx="980" cy="200" r="16" fill="#ef4444"/>
+    <circle cx="980" cy="200" r="26" fill="none" stroke="#ef4444" stroke-width="2" opacity=".5"/>
+  </g>
+
+  <rect x="72" y="92" width="72" height="72" rx="18" fill="#ef4444"/>
+  <g stroke="#fff" stroke-width="5" stroke-linecap="round">
+    <path d="M96 108v40M120 108v40M88 120h40M88 136h40"/>
+  </g>
+  <text x="168" y="148" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="64" font-weight="800" letter-spacing="6" fill="#f4f4f5">PUKAT</text>
+  <text x="72" y="214" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="26" font-weight="600" fill="#e4e4e7">Pemburu Kanal Ilegal</text>
+  <text x="72" y="252" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" fill="#a1a1aa">Temukan domain judi daring di jam pertama hidupnya,</text>
+  <text x="72" y="280" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" fill="#a1a1aa">lalu bongkar seluruh jaringan cerminnya — dengan OSINT pasif.</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="14" fill="#a1a1aa">
+    <rect x="72" y="314" width="150" height="32" rx="16" fill="#18181b" stroke="#27272a"/>
+    <text x="92" y="335">Python stdlib</text>
+    <rect x="232" y="314" width="112" height="32" rx="16" fill="#18181b" stroke="#27272a"/>
+    <text x="252" y="335">SQLite</text>
+    <rect x="354" y="314" width="190" height="32" rx="16" fill="#18181b" stroke="#27272a"/>
+    <text x="374" y="335">0 dependensi luar</text>
+  </g>
+</svg>

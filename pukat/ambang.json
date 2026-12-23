@@ -1,0 +1,22 @@
+{
+  "kirim": {
+    "nilai": 0.80,
+    "sejak": "2026-11-27",
+    "alasan": "CLAUDE.md Hukum 3 dan §5.2: hanya skor Juru Nilai >= 0,80 masuk antrean kirim; ambang tinggi agar juri tidak dibanjiri."
+  },
+  "tinjau": {
+    "nilai": 0.45,
+    "sejak": "2026-11-27",
+    "alasan": "CLAUDE.md §5.2: 0,45–0,79 masuk antrean tinjau manusia; di bawahnya diarsipkan, tidak dibuang."
+  },
+  "penanda_id": {
+    "nilai": 3,
+    "sejak": "2026-11-27",
+    "alasan": "Diukur pada 70 halaman asli berskor >= 0,6: judol asing = 0 penanda, judol berbahasa Indonesia >= 3 (umumnya 10–21). Disetel pada data yang tumpang tindih dengan sampel 25 tanggal 27 Nov, jadi sampel itu bukan sampel lapor."
+  },
+  "simpan_ct": {
+    "nilai": 0.5,
+    "sejak": "2026-11-27",
+    "alasan": "Skor nama inang Lajur 1: nama generik (parkingslot.com, judicial.gov, fototoko.id) bernilai 0,4 dan harus tertahan; dua sinyal nama dibutuhkan untuk disimpan."
+  }
+}

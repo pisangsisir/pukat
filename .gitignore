@@ -1,0 +1,16 @@
+.env
+data/
+__pycache__/
+*.pyc
+tasks/survei_repo.md
+tasks/Prompt-Fable-PUKAT.md
+tasks/riset-tahap1-2026-11-28.md
+# stok domain berlabel: jangan ikut repo sebelum lomba usai
+tasks/label_50.csv
+.claude/settings.local.json
+.DS_Store
+# catatan pribadi lomba, tidak ikut repo publik
+CLAUDE.md
+CLAUDE-PELAJARAN-HACKATHON.md
+tasks/
+.claude/
