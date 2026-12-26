@@ -1,5 +1,6 @@
 import json
 import os
+import socket
 import socketserver
 import subprocess
 import sys
@@ -12,7 +13,8 @@ import unittest
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from pukat.ambil import Pengambil, Terlarang
+from pukat import ambil
+from pukat.ambil import Pengambil, Terlarang, TujuanDitolak
 
 HIT = Counter()
 ROBOTS = {"status": 200, "isi": b"User-agent: *\nDisallow: /rahasia\n"}   # diubah per uji
@@ -36,7 +38,7 @@ class Peladen(BaseHTTPRequestHandler):
         p = self.path
         if p == "/robots.txt":
             if ROBOTS["status"] in (301, 302):
-                self._balas(ROBOTS["status"], Location="/robots-pindah.txt")
+                self._balas(ROBOTS["status"], Location=ROBOTS.get("lokasi", "/robots-pindah.txt"))
             else:
                 self._balas(ROBOTS["status"], ROBOTS["isi"] if ROBOTS["status"] == 200 else b"")
         elif p == "/robots-pindah.txt":
@@ -52,6 +54,12 @@ class Peladen(BaseHTTPRequestHandler):
             self._balas(302, Location="/tujuan")
         elif p == "/putar":
             self._balas(302, Location="/putar")
+        elif p == "/alih-dalam":
+            self._balas(302, Location=f"http://127.0.0.1:{self.server.server_port}/rahasia-dalam")
+        elif p == "/alih-rusak":
+            self._balas(302, Location="http://[")
+        elif p == "/alih-aksara":
+            self._balas(302, Location="/tujuan-\xc3\xa9")     # byte UTF-8 mentah, seperti dikirim sebagian server
         else:
             self._balas(200, f"halo {p}".encode(), **{"Content-Type": "text/html; charset=utf-8"})
 
@@ -85,6 +93,7 @@ class UjiAmbil(unittest.TestCase):
     def baru(self, **k):
         k.setdefault("jeda", 0.01)
         k.setdefault("jeda_ulang", 0.01)
+        k.setdefault("izinkan_internal", True)      # server tiruan di 127.0.0.1
         return Pengambil(folder_cache=self.tmp.name, kontak="uji@contoh.test", **k)
 
     def test_wajib_kontak(self):
@@ -199,6 +208,16 @@ class UjiAmbil(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.baru().ambil("file:///etc/passwd")
 
+    def test_pengalihan_rusak_tidak_mematikan(self):
+        j = self.baru().ambil(self.dasar + "/alih-rusak", verifikasi=True)
+        self.assertEqual((j.status, j.rantai), (302, []))
+
+    def test_pengalihan_dan_tautan_beraksara_non_ascii(self):
+        p = self.baru()
+        j = p.ambil(self.dasar + "/alih-aksara", verifikasi=True)
+        self.assertEqual((j.status, j.tautan), (200, self.dasar + "/tujuan-%C3%A9"))
+        self.assertEqual(p.ambil(self.dasar + "/kopi-\u00e9", verifikasi=True).badan, b"halo /kopi-%C3%A9")
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -221,3 +240,104 @@ class UjiBadanTerpotong(unittest.TestCase):
             with self.assertRaises(OSError):
                 p.ambil("https://log.test/ct/v1/get-entries", verifikasi=True, cache=False)
             self.assertEqual(len(coba), 2)                      # dicoba ulang dulu, bukan langsung mati
+
+
+class UjiTujuanInternal(unittest.TestCase):
+    """Anti-SSRF: halaman bermusuhan tidak boleh menyuruh PUKAT menyentuh alamat internal.
+
+    Server tiruan hanya ada di 127.0.0.1, jadi nama "publik.uji" diperlakukan sebagai inang publik;
+    semua inang lain diperiksa dengan aturan asli.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = PeladenCepat(("127.0.0.1", 0), Peladen)
+        cls.srv.daemon_threads = True
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.porta = cls.srv.server_address[1]
+        cls.publik = f"http://publik.uji:{cls.porta}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def setUp(self):
+        HIT.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        asli = ambil._periksa_tujuan
+        self.tambal(mock.patch.object(
+            ambil, "_periksa_tujuan", lambda inang: ["127.0.0.1"] if inang == "publik.uji" else asli(inang)))
+        self.tambal(mock.patch.dict(os.environ, {"no_proxy": "*", "NO_PROXY": "*"}))
+
+    def tambal(self, penambal):
+        penambal.start()
+        self.addCleanup(penambal.stop)
+
+    def baru(self):
+        return Pengambil(folder_cache=self.tmp.name, kontak="uji@contoh.test", jeda=0.01, jeda_ulang=0.01)
+
+    def test_klasifikasi_alamat(self):
+        for dalam in ("127.0.0.1", "0.0.0.0", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254",
+                      "100.64.0.1", "224.0.0.1", "255.255.255.255", "::1", "::", "fe80::1%1", "fc00::1",
+                      "ff02::1", "::ffff:127.0.0.1", "64:ff9b::7f00:1", "2002:c0a8:101::1"):
+            self.assertFalse(ambil._publik(dalam), dalam)
+        for luar in ("8.8.8.8", "1.1.1.1", "2606:4700:4700::1111", "::ffff:8.8.8.8", "64:ff9b::808:808"):
+            self.assertTrue(ambil._publik(luar), luar)
+
+    def test_tautan_awal_internal_ditolak(self):
+        for inang in ("127.0.0.1", "127.1", "2130706433", "localhost", "[::ffff:127.0.0.1]"):
+            with self.assertRaises(TujuanDitolak, msg=inang):
+                self.baru().ambil(f"http://{inang}:{self.porta}/rahasia-dalam", verifikasi=True)
+        with self.assertRaises(TujuanDitolak):
+            self.baru().ambil(f"https://127.0.0.1:{self.porta}/rahasia-dalam", verifikasi=True)
+        with self.assertRaises(Terlarang):    # mode jelajah: robots.txt pun tidak boleh diambil
+            self.baru().ambil(f"http://127.0.0.1:{self.porta}/rahasia-dalam")
+        self.assertEqual(dict(HIT), {})       # tidak satu permintaan pun sampai
+
+    def test_pengalihan_ke_internal_tidak_diikuti(self):
+        for verifikasi in (True, False):
+            HIT.clear()
+            j = self.baru().ambil(self.publik + "/alih-dalam", verifikasi=verifikasi, segar=True)
+            self.assertEqual((j.status, j.tautan, j.rantai), (302, self.publik + "/alih-dalam", []))
+            self.assertEqual((HIT["/alih-dalam"], HIT["/rahasia-dalam"]), (1, 0))
+
+    def test_robots_dialihkan_ke_internal_atau_berkas(self):
+        bawaan = dict(ROBOTS)
+        self.addCleanup(lambda: (ROBOTS.clear(), ROBOTS.update(bawaan)))
+        for lokasi in (f"http://127.0.0.1:{self.porta}/robots-pindah.txt", "file:///etc/hostname",
+                       f"ftp://127.0.0.1:{self.porta}/x", "http://["):
+            HIT.clear()
+            ROBOTS.update(status=302, lokasi=lokasi)
+            self.assertFalse(self.baru().boleh(self.publik + "/hal"), lokasi)
+            self.assertEqual(HIT["/robots-pindah.txt"], 0, lokasi)
+
+    def test_sambung_ke_alamat_yang_diperiksa(self):
+        """DNS rebinding: jawaban kedua menunjuk internal, tetapi tidak pernah ditanyakan lagi."""
+        jawaban = iter(["8.8.8.8", "127.0.0.1"])
+        tanya, sambung = [], []
+
+        def resolusi(inang, *a, **k):
+            tanya.append(inang)
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (next(jawaban), 0))]
+
+        with mock.patch("socket.getaddrinfo", resolusi), \
+             mock.patch("socket.create_connection", lambda tujuan, *a: sambung.append(tujuan)):
+            ambil._sambung_publik(("rebind.uji", 80))
+        self.assertEqual((tanya, sambung), (["rebind.uji"], [("8.8.8.8", 80)]))
+
+    def test_sertifikat_internal_ditolak(self):
+        with self.assertRaises(TujuanDitolak):
+            self.baru().sertifikat("127.0.0.1", self.porta)
+
+    def test_lewat_proksi(self):
+        proksi = f"http://127.0.0.1:{self.porta}"      # server tiruan bertindak sebagai proksi
+        with mock.patch.dict(os.environ, {"http_proxy": proksi, "https_proxy": proksi,
+                                          "no_proxy": "", "NO_PROXY": ""}):
+            p = self.baru()
+            for skema in ("http", "https"):
+                with self.assertRaises(TujuanDitolak, msg=skema):
+                    p.ambil(f"{skema}://169.254.169.254/latest", verifikasi=True)
+            self.assertEqual(dict(HIT), {})            # proksi tidak pernah dimintai
+            j = p.ambil("http://publik.uji/lewat", verifikasi=True)
+        self.assertEqual((j.status, j.badan), (200, b"halo http://publik.uji/lewat"))
