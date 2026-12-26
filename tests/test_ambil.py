@@ -127,15 +127,23 @@ class UjiAmbil(unittest.TestCase):
         self.assertEqual(tidur, [1.0])
 
     def test_batas_laju_lintas_proses_nyata(self):
-        skrip = ("import sys,time; sys.path.insert(0, %r); from pukat.ambil import Pengambil;"
-                 "p=Pengambil(folder_cache=%r, kontak='x@contoh.test', jeda=0.3)\n"
-                 "for _ in range(3): p._tunggu_giliran('inang.test'); print(repr(time.time()), flush=True)")
+        # Yang dijamin pembatas adalah jarak antar GILIRAN. Jangan mengukur jarak antar saat proses
+        # terbangun: penjadwal boleh telat membangunkan, sehingga di mesin sibuk jaraknya tampak memendek.
+        skrip = ("import sys,time; sys.path.insert(0, %r); from pukat.ambil import Pengambil\n"
+                 "c={}\n"
+                 "def jam(): c['kini'], c['tunggu'] = time.time(), 0.0; return c['kini']\n"
+                 "def tidur(d): c['tunggu'] = d; time.sleep(d)\n"
+                 "p=Pengambil(folder_cache=%r, kontak='x@contoh.test', jeda=0.3, jam=jam, tidur=tidur)\n"
+                 "for _ in range(3): p._tunggu_giliran('inang.test'); print(c['kini'] + c['tunggu'], time.time(), flush=True)")
         kode = skrip % (os.getcwd(), self.tmp.name)
         proses = [subprocess.Popen([sys.executable, "-c", kode], stdout=subprocess.PIPE, text=True) for _ in range(2)]
-        waktu = sorted(float(x) for pr in proses for x in pr.communicate(timeout=30)[0].split())
-        self.assertEqual(len(waktu), 6)
-        selisih = [b - a for a, b in zip(waktu, waktu[1:])]
-        self.assertGreaterEqual(min(selisih), 0.25, selisih)   # 0,3 dtk dikurangi toleransi jam
+        baris = [tuple(map(float, b.split())) for pr in proses for b in pr.communicate(timeout=30)[0].splitlines()]
+        self.assertEqual(len(baris), 6)
+        giliran = sorted(g for g, _ in baris)
+        selisih = [b - a for a, b in zip(giliran, giliran[1:])]
+        self.assertGreaterEqual(min(selisih), 0.3 - 1e-5, selisih)     # dua proses berbagi satu antrean
+        for g, bangun in baris:
+            self.assertGreaterEqual(bangun, g - 0.02, baris)           # dan benar-benar menunggu gilirannya
 
     def test_batas_laju_nyata(self):
         p = self.baru(jeda=1.0)
