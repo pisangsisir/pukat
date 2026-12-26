@@ -5,11 +5,13 @@ import io
 import fcntl
 import hashlib
 import http.client
+import ipaddress
 import json
 import os
 import re
 import socket
 import ssl
+import string
 import threading
 import time
 import urllib.error
@@ -18,7 +20,7 @@ import urllib.robotparser
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 from .basis import AKAR, WIB
 
@@ -32,6 +34,10 @@ RE_KONTAK_CONTOH = re.compile(r"domainmu|alamat_aslimu|\.tld\b|@example\.|exampl
 
 class Terlarang(Exception):
     """robots.txt melarang penjelajahan non-verifikasi."""
+
+
+class TujuanDitolak(OSError):
+    """Tujuan mengarah ke alamat internal (loopback, privat, link-local, dan sejenisnya)."""
 
 
 @dataclass
@@ -60,8 +66,10 @@ class Jawaban:
 
 
 class _TanpaAlih(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
+    def http_error_302(self, *a, **k):
         return None     # pengalihan diikuti manual agar tiap lompatan lewat batas laju
+    # urllib tidak perlu mengurai Location: header rusak ("http://[") membuatnya melempar ValueError
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
 def _muat_env(berkas=AKAR / ".env") -> None:
@@ -83,10 +91,95 @@ def _cek_skema(tautan: str) -> None:
         raise ValueError(f"skema tidak diizinkan: {tautan}")
 
 
+def _ascii(teks: str | bytes) -> str:
+    """Escape spasi dan byte non-ASCII seperti peramban; tautan ASCII biasa tidak berubah."""
+    return quote(teks, safe=string.punctuation)
+
+
+def _lompatan(dari: str, lokasi: str) -> str | None:
+    """Tujuan pengalihan bila layak diikuti (http/https dan bisa diurai), selain itu None."""
+    try:
+        berikut = urljoin(dari, _ascii(lokasi.encode("latin-1")))   # http.client membaca header sbg latin-1
+        return berikut if urlsplit(berikut).scheme.lower() in ("http", "https") else None
+    except ValueError:      # mis. Location "http://[" dari halaman bermusuhan
+        return None
+
+
+# --- penjaga tujuan (anti-SSRF) -------------------------------------------
+# Halaman yang dipanen dikendalikan pihak bermusuhan: tautan atau pengalihannya bisa menunjuk ke
+# 127.0.0.1, jaringan rumah/kantor, atau layanan metadata awan. Hanya alamat publik yang disambung.
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _publik(alamat: str) -> bool:
+    ip = ipaddress.ip_address(alamat.split("%")[0])
+    if ip.version == 6:     # IPv4 yang dibungkus IPv6 dinilai dari isinya
+        dalam = ip.ipv4_mapped or ip.sixtofour
+        if dalam is None and ip in _NAT64:
+            dalam = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        ip = dalam or ip
+    return ip.is_global and not ip.is_multicast
+
+
+def _periksa_tujuan(inang: str) -> list[str]:
+    """Semua alamat inang; TujuanDitolak bila salah satunya bukan alamat publik."""
+    alamat = [a[4][0] for a in socket.getaddrinfo(inang, None, proto=socket.IPPROTO_TCP)]
+    if not all(map(_publik, alamat)):
+        raise TujuanDitolak(f"tujuan internal ditolak: {inang} -> {', '.join(sorted(set(alamat)))}")
+    return alamat
+
+
+def _sambung_publik(tujuan, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    """Pengganti socket.create_connection: periksa dulu, lalu sambung ke alamat yang SAMA
+    (tanpa resolusi DNS kedua, jadi DNS rebinding tidak bisa menyelip di antaranya)."""
+    inang, porta = tujuan
+    galat = OSError(f"tidak ada alamat untuk {inang}")
+    for alamat in _periksa_tujuan(inang):
+        try:
+            return socket.create_connection((alamat, porta), timeout, source_address)
+        except OSError as e:
+            galat = e
+    raise galat
+
+
+class _KoneksiHTTP(http.client.HTTPConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = _sambung_publik     # dipakai HTTPConnection.connect()
+
+
+class _KoneksiHTTPS(http.client.HTTPSConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = _sambung_publik     # TLS tetap memverifikasi nama inang aslinya
+
+
+def _periksa_lewat_proksi(req) -> None:
+    """Periksa nama inang yang akan disambung proksi (netloc yang sudah di-decode, seperti urllib)."""
+    _periksa_tujuan(urlsplit("//" + unquote(urlsplit(req.full_url).netloc)).hostname)
+
+
+class _Penjaga(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
+    """Menggantikan penangan HTTP(S) bawaan, jadi berlaku untuk setiap permintaan dan lompatan."""
+
+    def http_open(self, req):
+        if req.has_proxy():          # proksi yang menyambung: periksa tujuan sebelum dikirim
+            _periksa_lewat_proksi(req)
+            return self.do_open(http.client.HTTPConnection, req)
+        return self.do_open(_KoneksiHTTP, req)
+
+    def https_open(self, req):
+        if req._tunnel_host:         # lewat proksi (CONNECT)
+            _periksa_lewat_proksi(req)
+            return self.do_open(http.client.HTTPSConnection, req, context=self._context)
+        return self.do_open(_KoneksiHTTPS, req, context=self._context)
+
+
 class Pengambil:
     def __init__(self, folder_cache=AKAR / "data" / "cache", ttl=6 * 3600, timeout=15.0,
                  ulang=3, jeda=1.0, jeda_ulang=1.0, kontak=None,
-                 jam=time.time, tidur=time.sleep):   # jam dinding: dibagi lintas proses
+                 jam=time.time, tidur=time.sleep,     # jam dinding: dibagi lintas proses
+                 izinkan_internal=False):             # HANYA untuk uji dengan server tiruan di 127.0.0.1
         if not kontak:
             _muat_env()
             kontak = os.environ.get("PUKAT_KONTAK")
@@ -106,7 +199,9 @@ class Pengambil:
         self._giliran.mkdir(exist_ok=True)
         self._kunci = threading.Lock()
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
-        self._pembuka = urllib.request.build_opener(_TanpaAlih)
+        penjaga = () if izinkan_internal else (_Penjaga(),)
+        self._pembuka = urllib.request.build_opener(_TanpaAlih, *penjaga)
+        self._sambung = socket.create_connection if izinkan_internal else _sambung_publik
 
     # --- batas laju -------------------------------------------------------
     def _tunggu_giliran(self, inang: str) -> None:
@@ -131,7 +226,7 @@ class Pengambil:
     # --- satu permintaan dengan percobaan ulang -----------------------------
     def _satu(self, tautan: str) -> tuple[int, dict, bytes]:
         inang = (urlsplit(tautan).hostname or "").lower()
-        minta = urllib.request.Request(tautan, method="GET", headers={
+        minta = urllib.request.Request(_ascii(tautan), method="GET", headers={
             "User-Agent": self.ua, "Accept": "text/html,application/xhtml+xml,*/*;q=0.8"})
         for ke in range(self.ulang):
             terakhir = ke == self.ulang - 1
@@ -152,10 +247,15 @@ class Pengambil:
                         continue
                     return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read(BATAS_BADAN)
             except (OSError, http.client.HTTPException) as e:   # URLError, timeout, putus, badan terpotong
+                sebab = getattr(e, "reason", e)      # URLError membungkus galat dari connect()
+                if isinstance(sebab, TujuanDitolak):
+                    raise sebab from None            # bukan galat sementara: jangan dicoba ulang
                 if terakhir:
                     # pemanggil menangkap OSError; IncompleteRead dari log CT pernah mematikan penyadap
                     raise e if isinstance(e, OSError) else OSError(f"respons terputus: {e!r}") from e
                 self.tidur(self.jeda_ulang * 2 ** ke)
+            except ValueError as e:          # inang rusak ("a..b"); setelah OSError karena galat sertifikat juga ValueError
+                raise OSError(f"tautan tidak bisa diminta: {e}") from e
         raise AssertionError("tak terjangkau")
 
     # --- robots.txt -------------------------------------------------------
@@ -172,7 +272,9 @@ class Pengambil:
                     status, header, badan = self._satu(lokasi)
                     if status not in KODE_ALIH or not header.get("location"):
                         break
-                    lokasi = urljoin(lokasi, header["location"])
+                    if not (berikut := _lompatan(lokasi, header["location"])):
+                        break          # tidak diikuti; status 3xx -> robots dianggap tak terjangkau
+                    lokasi = berikut
             except OSError:
                 status = 0
             if 200 <= status < 300:
@@ -223,14 +325,15 @@ class Pengambil:
         rantai, kini = [], tautan
         status, header, badan = self._satu(kini)
         while status in KODE_ALIH and header.get("location") and len(rantai) < MAKS_LOMPAT:
-            berikut = urljoin(kini, header["location"])
-            if urlsplit(berikut).scheme.lower() not in ("http", "https"):
+            berikut = _lompatan(kini, header["location"])
+            if not berikut or (not verifikasi and not self.boleh(berikut)):
                 break
-            if not verifikasi and not self.boleh(berikut):
-                break
+            try:
+                status, header, badan = self._satu(berikut)
+            except TujuanDitolak:
+                break      # jawaban pengalihan dikembalikan apa adanya; tujuannya tidak disentuh
             rantai.append(kini)
             kini = berikut
-            status, header, badan = self._satu(kini)
         j = Jawaban(kini, status, header, badan, rantai)
         if cache:
             self._tulis_cache(tautan, j)
@@ -249,6 +352,6 @@ class Pengambil:
         """Sertifikat TLS yang disodorkan inang (jabat tangan biasa, sama seperti peramban)."""
         self._tunggu_giliran(inang.lower())
         konteks = ssl.create_default_context()
-        with socket.create_connection((inang, porta), timeout=self.timeout) as s:
+        with self._sambung((inang, porta), timeout=self.timeout) as s:
             with konteks.wrap_socket(s, server_hostname=inang) as t:
                 return t.getpeercert() or {}

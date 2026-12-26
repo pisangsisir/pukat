@@ -91,7 +91,7 @@ flowchart LR
 
 **Tiga keputusan desain**
 
-1. **Satu pintu jaringan.** Setiap lajur hanya boleh keluar lewat [`ambil.py`](pukat/ambil.py): GET saja, batas laju 1 permintaan/detik per inang yang dibagi lintas proses, `robots.txt` (RFC 9309), *cache*, dan User-Agent jujur yang wajib berisi kontak. Etika ditegakkan di satu tempat, bukan dihafal di tujuh.
+1. **Satu pintu jaringan.** Setiap lajur hanya boleh keluar lewat [`ambil.py`](pukat/ambil.py): GET saja, batas laju 1 permintaan/detik per inang yang dibagi lintas proses, `robots.txt` (RFC 9309), *cache*, dan User-Agent jujur yang wajib berisi kontak. Tautan atau pengalihan yang mengarah ke alamat internal (loopback, privat, link-local) ditolak. Etika ditegakkan di satu tempat, bukan dihafal di tujuh.
 2. **Setiap skor punya alasan.** [Juru Nilai](pukat/nilai.py) memakai aturan deterministik berbobot (leksikon judol, tombol daftar, RTP, pola rekening, pengalihan ke WhatsApp/Telegram). Ambang terkunci di [`ambang.json`](pukat/ambang.json): ≥ 0,80 antrean kirim, 0,45–0,79 tinjau manusia, sisanya diarsipkan untuk penyetelan.
 3. **Angka bertuan.** Tidak ada angka yang diketik tangan. [`BATASAN.md`](BATASAN.md) dibangkitkan dari basis data, dan uji penjaga gagal bila dokumen dan data berbeda.
 
