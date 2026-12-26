@@ -20,7 +20,7 @@ import urllib.robotparser
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 from .basis import AKAR, WIB
 
@@ -154,18 +154,23 @@ class _KoneksiHTTPS(http.client.HTTPSConnection):
         self._create_connection = _sambung_publik     # TLS tetap memverifikasi nama inang aslinya
 
 
+def _periksa_lewat_proksi(req) -> None:
+    """Periksa nama inang yang akan disambung proksi (netloc yang sudah di-decode, seperti urllib)."""
+    _periksa_tujuan(urlsplit("//" + unquote(urlsplit(req.full_url).netloc)).hostname)
+
+
 class _Penjaga(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
     """Menggantikan penangan HTTP(S) bawaan, jadi berlaku untuk setiap permintaan dan lompatan."""
 
     def http_open(self, req):
         if req.has_proxy():          # proksi yang menyambung: periksa tujuan sebelum dikirim
-            _periksa_tujuan(urlsplit(req.full_url).hostname)
+            _periksa_lewat_proksi(req)
             return self.do_open(http.client.HTTPConnection, req)
         return self.do_open(_KoneksiHTTP, req)
 
     def https_open(self, req):
         if req._tunnel_host:         # lewat proksi (CONNECT)
-            _periksa_tujuan(urlsplit(req.full_url).hostname)
+            _periksa_lewat_proksi(req)
             return self.do_open(http.client.HTTPSConnection, req, context=self._context)
         return self.do_open(_KoneksiHTTPS, req, context=self._context)
 
@@ -249,6 +254,8 @@ class Pengambil:
                     # pemanggil menangkap OSError; IncompleteRead dari log CT pernah mematikan penyadap
                     raise e if isinstance(e, OSError) else OSError(f"respons terputus: {e!r}") from e
                 self.tidur(self.jeda_ulang * 2 ** ke)
+            except ValueError as e:          # inang rusak ("a..b"); setelah OSError karena galat sertifikat juga ValueError
+                raise OSError(f"tautan tidak bisa diminta: {e}") from e
         raise AssertionError("tak terjangkau")
 
     # --- robots.txt -------------------------------------------------------

@@ -58,6 +58,8 @@ class Peladen(BaseHTTPRequestHandler):
             self._balas(302, Location=f"http://127.0.0.1:{self.server.server_port}/rahasia-dalam")
         elif p == "/alih-rusak":
             self._balas(302, Location="http://[")
+        elif p == "/alih-inang-rusak":
+            self._balas(302, Location="http://a..b/x")
         elif p == "/alih-aksara":
             self._balas(302, Location="/tujuan-\xc3\xa9")     # byte UTF-8 mentah, seperti dikirim sebagian server
         else:
@@ -211,6 +213,8 @@ class UjiAmbil(unittest.TestCase):
     def test_pengalihan_rusak_tidak_mematikan(self):
         j = self.baru().ambil(self.dasar + "/alih-rusak", verifikasi=True)
         self.assertEqual((j.status, j.rantai), (302, []))
+        with self.assertRaises(OSError):            # pemanggil menangkap OSError
+            self.baru().ambil(self.dasar + "/alih-inang-rusak", verifikasi=True)
 
     def test_pengalihan_dan_tautan_beraksara_non_ascii(self):
         p = self.baru()
@@ -267,7 +271,7 @@ class UjiTujuanInternal(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         asli = ambil._periksa_tujuan
         self.tambal(mock.patch.object(
-            ambil, "_periksa_tujuan", lambda inang: ["127.0.0.1"] if inang == "publik.uji" else asli(inang)))
+            ambil, "_periksa_tujuan", lambda inang: ["127.0.0.1"] if inang in ("publik.uji", "b\u00fccher.uji") else asli(inang)))
         self.tambal(mock.patch.dict(os.environ, {"no_proxy": "*", "NO_PROXY": "*"}))
 
     def tambal(self, penambal):
@@ -340,4 +344,6 @@ class UjiTujuanInternal(unittest.TestCase):
                     p.ambil(f"{skema}://169.254.169.254/latest", verifikasi=True)
             self.assertEqual(dict(HIT), {})            # proksi tidak pernah dimintai
             j = p.ambil("http://publik.uji/lewat", verifikasi=True)
+            aksara = p.ambil("http://b\u00fccher.uji/lewat", verifikasi=True)
         self.assertEqual((j.status, j.badan), (200, b"halo http://publik.uji/lewat"))
+        self.assertEqual(aksara.badan, b"halo http://b%C3%BCcher.uji/lewat")
